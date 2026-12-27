@@ -249,11 +249,20 @@ public class MockEditingContext extends AbstractEditingContextRule {
      * 
      * @param eo
      *            The <code>EOEnterpriseObject</code> that should inserted
+     * @throws IllegalArgumentException
+     *             if the object has no entity name, as a mock doesn't until
+     *             its <code>entityName()</code> method is stubbed
      */
     public void insertSavedObject(EOEnterpriseObject eo) {
+	String entityName = eo.entityName();
+
+	if (entityName == null) {
+	    throw new IllegalArgumentException("Cannot insert an object without an entity name. If the object is a mock, stub entityName() to return the name of its entity.");
+	}
+
 	ignoredObjects.add(eo);
 
-	EOGlobalID globalId = createPermanentGlobalFakeId(eo.entityName());
+	EOGlobalID globalId = createPermanentGlobalFakeId(entityName);
 
 	recordObject(eo, globalId);
 

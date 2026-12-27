@@ -398,6 +398,17 @@ you need to insert a mock, make it with the subclass mock maker:
 Book book = mock(Book.class, withSettings().mockMaker(MockMakers.SUBCLASS));
 ```
 
+To register the mock as saved, with `MockEditingContext`'s
+`insertSavedObject()`, stub its entity name first. The editing context
+needs the name to make the mock's global ID, and a mock doesn't know
+it:
+
+```java
+when(book.entityName()).thenReturn("Book");
+
+editingContext.insertSavedObject(book);
+```
+
 ### Code that creates its own editing context
 
 Before each test, both editing contexts install a

@@ -33,11 +33,13 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.MockMakers;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.webobjects.eoaccess.EOModelGroup;
@@ -203,6 +205,30 @@ public class TestMockEditingContext extends AbstractEditingContextTest {
 	IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> editingContext.createSavedObject((String) null));
 
 	assertThat(exception.getMessage(), is("Cannot create an instance for a null entity name."));
+    }
+
+    @Test
+    public void cannotInsertSavedMockMadeWithDefaultMockMaker() throws Exception {
+	MockEditingContext editingContext = new MockEditingContext(TEST_MODEL_NAME);
+
+	// Mockito 5's default mock maker is the inline one
+	FooEntity mockFoo = mock(FooEntity.class);
+
+	when(mockFoo.entityName()).thenReturn(FooEntity.ENTITY_NAME);
+
+	assertThrows(RuntimeException.class, () -> editingContext.insertSavedObject(mockFoo),
+		"A mock made with the default mock maker can be registered as saved now, so the README's advice to make it with the subclass mock maker needs another look.");
+    }
+
+    @Test
+    public void cannotInsertSavedMockWithoutEntityName() throws Exception {
+	MockEditingContext editingContext = new MockEditingContext(TEST_MODEL_NAME);
+
+	FooEntity mockFoo = mock(FooEntity.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+
+	IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> editingContext.insertSavedObject(mockFoo));
+
+	assertThat(exception.getMessage(), is("Cannot insert an object without an entity name. If the object is a mock, stub entityName() to return the name of its entity."));
     }
 
     @Test
@@ -378,6 +404,24 @@ public class TestMockEditingContext extends AbstractEditingContextTest {
 	NSArray<FooEntity> result = editingContext.registeredObjects();
 
 	assertThat(result, hasItem(mockInstance));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void insertSavedMockMadeWithSubclassMockMaker() throws Exception {
+	MockEditingContext editingContext = new MockEditingContext(TEST_MODEL_NAME);
+
+	// What the README tells users to do when a mock has to be registered as saved
+	FooEntity mockFoo = mock(FooEntity.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+
+	when(mockFoo.entityName()).thenReturn(FooEntity.ENTITY_NAME);
+
+	editingContext.insertSavedObject(mockFoo);
+
+	NSArray<FooEntity> result = editingContext.registeredObjects();
+
+	assertThat(result, hasItem(mockFoo));
+	assertThat(editingContext.globalIDForObject(mockFoo).isTemporary(), is(false));
     }
 
     @Test
