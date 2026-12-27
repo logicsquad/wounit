@@ -27,10 +27,12 @@ import static org.hamcrest.CoreMatchers.startsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import java.net.URL;
 import java.util.List;
@@ -41,6 +43,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.TestInstances;
 import org.mockito.Mock;
+import org.mockito.MockMakers;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -92,6 +95,21 @@ public abstract class AbstractEditingContextTest {
 	String property = System.getProperty("NSProjectBundleEnabled");
 
 	assertThat(property, is("true"));
+    }
+
+    @Test
+    public void cannotInsertMockMadeWithDefaultMockMaker() throws Exception {
+	AbstractEditingContextRule editingContext = initEditingContext(TEST_MODEL_NAME);
+
+	editingContext.before();
+
+	// Mockito 5's default mock maker is the inline one
+	FooEntity mockFoo = mock(FooEntity.class);
+
+	assertThrows(RuntimeException.class, () -> editingContext.insertObject(mockFoo),
+		"A mock made with the default mock maker can be inserted now, so the README's advice to make it with the subclass mock maker needs another look.");
+
+	editingContext.after();
     }
 
     @Test
@@ -271,6 +289,28 @@ public abstract class AbstractEditingContextTest {
 	editingContext.processor = mockProcessor;
 
 	return editingContext;
+    }
+
+    @Test
+    public void insertMockMadeWithSubclassMockMaker() throws Exception {
+	AbstractEditingContextRule editingContext = initEditingContext(TEST_MODEL_NAME);
+
+	editingContext.before();
+
+	// What the README tells users to do when a mock has to be inserted
+	FooEntity mockFoo = mock(FooEntity.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+
+	when(mockFoo.bar()).thenReturn("stubbed");
+
+	editingContext.insertObject(mockFoo);
+
+	@SuppressWarnings("unchecked")
+	NSArray<EOEnterpriseObject> insertedObjects = editingContext.insertedObjects();
+
+	assertThat(insertedObjects, hasItem(mockFoo));
+	assertThat(mockFoo.bar(), is("stubbed"));
+
+	editingContext.after();
     }
 
     @Test
