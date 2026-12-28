@@ -251,13 +251,18 @@ public class MockEditingContext extends AbstractEditingContextRule {
      *            The <code>EOEnterpriseObject</code> that should inserted
      * @throws IllegalArgumentException
      *             if the object has no entity name, as a mock doesn't until
-     *             its <code>entityName()</code> method is stubbed
+     *             its <code>entityName()</code> method is stubbed, or if no
+     *             loaded model has an entity of that name
      */
     public void insertSavedObject(EOEnterpriseObject eo) {
 	String entityName = eo.entityName();
 
 	if (entityName == null) {
 	    throw new IllegalArgumentException("Cannot insert an object without an entity name. If the object is a mock, stub entityName() to return the name of its entity.");
+	}
+
+	if (ERXModelGroup.defaultGroup().entityNamed(entityName) == null) {
+	    throw new IllegalArgumentException(String.format("Cannot insert an object of the entity '%s', which isn't in any loaded model. If the object is a mock, check the name that its entityName() stub returns.", entityName));
 	}
 
 	ignoredObjects.add(eo);

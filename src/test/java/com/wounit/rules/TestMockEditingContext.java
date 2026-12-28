@@ -232,6 +232,27 @@ public class TestMockEditingContext extends AbstractEditingContextTest {
     }
 
     @Test
+    public void cannotInsertSavedMockWithUnknownEntityName() throws Exception {
+	MockEditingContext editingContext = new MockEditingContext(TEST_MODEL_NAME);
+
+	FooEntity mockFoo = mock(FooEntity.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+
+	when(mockFoo.entityName()).thenReturn("UnknownEntity");
+
+	IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> editingContext.insertSavedObject(mockFoo));
+
+	assertThat(exception.getMessage(), is("Cannot insert an object of the entity 'UnknownEntity', which isn't in any loaded model. If the object is a mock, check the name that its entityName() stub returns."));
+
+	// The failed insertion must leave nothing behind, not even a used key
+	assertThat(editingContext.ignoredObjects.isEmpty(), is(true));
+	assertThat(editingContext.registeredObjects().isEmpty(), is(true));
+
+	FooEntity foo = editingContext.createSavedObject(FooEntity.class);
+
+	assertThat((Integer) ((EOKeyGlobalID) editingContext.globalIDForObject(foo)).keyValues()[0], is(1));
+    }
+
+    @Test
     public void clearIgnoredObjectsArrayAfterTestExecution() throws Exception {
 	MockEditingContext editingContext = (MockEditingContext) initEditingContext(TEST_MODEL_NAME);
 
