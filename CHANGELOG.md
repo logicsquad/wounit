@@ -26,6 +26,10 @@ Changelog
   fail with a `NullPointerException`. The README shows how to register
   a mock as saved.
   ([#29](https://github.com/logicsquad/wounit/issues/29))
+* `MockEditingContext.insertSavedObject()` rejects an object whose
+  entity isn't in any loaded model, with an `IllegalArgumentException`
+  that names the entity. It used to fail with a `NullPointerException`.
+  ([#31](https://github.com/logicsquad/wounit/issues/31))
 
 2.1 (2026-10-23)
 ----------------
