@@ -37,6 +37,11 @@ Changelog
   to stub when an inserted mock has no entity name or relationship
   keys. It used to fail with a `NullPointerException` from inside EOF.
   ([#32](https://github.com/logicsquad/wounit/issues/32))
+* `saveChanges()` rejects an inserted object whose entity isn't in any
+  loaded model, with an `IllegalStateException` that names the entity.
+  `MockEditingContext` used to save and then fail with a
+  `NullPointerException`.
+  ([#33](https://github.com/logicsquad/wounit/issues/33))
 
 2.1 (2026-10-23)
 ----------------
