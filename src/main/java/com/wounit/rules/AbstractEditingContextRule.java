@@ -369,4 +369,30 @@ public abstract class AbstractEditingContextRule extends ERXEC implements Before
         modelToUnload.add(modelName);
     }
 
+    /**
+     * Save the changes made in this editing context, after checking that every
+     * inserted object can tell EOF what it asks of each one during a save. A
+     * mock can't, and the save would fail with an exception from inside EOF
+     * that doesn't say why.
+     *
+     * @throws IllegalStateException
+     *             if an inserted object has no entity name or no relationship
+     *             keys, as a mock doesn't until its <code>entityName()</code>,
+     *             <code>toOneRelationshipKeys()</code> and
+     *             <code>toManyRelationshipKeys()</code> methods are stubbed
+     * @since 2.2
+     */
+    @Override
+    public void saveChanges() {
+        for (Object object : insertedObjects()) {
+            EOEnterpriseObject eo = (EOEnterpriseObject) object;
+
+            if (eo.entityName() == null || eo.toOneRelationshipKeys() == null || eo.toManyRelationshipKeys() == null) {
+                throw new IllegalStateException("Cannot save changes while an inserted object has no entity name or no relationship keys. If the object is a mock, stub entityName(), toOneRelationshipKeys() and toManyRelationshipKeys().");
+            }
+        }
+
+        super.saveChanges();
+    }
+
 }

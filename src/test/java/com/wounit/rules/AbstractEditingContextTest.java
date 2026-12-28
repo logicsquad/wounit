@@ -27,6 +27,7 @@ import static org.hamcrest.CoreMatchers.startsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -42,6 +43,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.TestInstances;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.MockMakers;
 import org.mockito.Mockito;
@@ -55,6 +58,7 @@ import com.webobjects.eocontrol.EOEditingContext;
 import com.webobjects.eocontrol.EOEnterpriseObject;
 import com.webobjects.foundation.NSArray;
 import com.wounit.model.FooEntity;
+import com.wounit.model.FooEntityWithRequiredField;
 import com.wounit.stubs.StubTestCase;
 import com.wounit.utils.WOUnitEditingContextFactory;
 
@@ -108,6 +112,55 @@ public abstract class AbstractEditingContextTest {
 
 	assertThrows(RuntimeException.class, () -> editingContext.insertObject(mockFoo),
 		"A mock made with the default mock maker can be inserted now, so the README's advice to make it with the subclass mock maker needs another look.");
+
+	editingContext.after();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "entityName", "toOneRelationshipKeys", "toManyRelationshipKeys" })
+    public void cannotSaveChangesWithMockInsertedThatLacksOneStub(String missingStub) throws Exception {
+	AbstractEditingContextRule editingContext = initEditingContext(TEST_MODEL_NAME);
+
+	editingContext.before();
+
+	FooEntity mockFoo = mock(FooEntity.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+
+	// Lenient, because the check stops at the first answer that's missing
+	if (!"entityName".equals(missingStub)) {
+	    lenient().when(mockFoo.entityName()).thenReturn(FooEntity.ENTITY_NAME);
+	}
+
+	if (!"toOneRelationshipKeys".equals(missingStub)) {
+	    lenient().when(mockFoo.toOneRelationshipKeys()).thenReturn(NSArray.emptyArray());
+	}
+
+	if (!"toManyRelationshipKeys".equals(missingStub)) {
+	    lenient().when(mockFoo.toManyRelationshipKeys()).thenReturn(NSArray.emptyArray());
+	}
+
+	editingContext.insertObject(mockFoo);
+
+	IllegalStateException exception = assertThrows(IllegalStateException.class, () -> editingContext.saveChanges());
+
+	assertThat(exception.getMessage(), startsWith("Cannot save changes while an inserted object has no entity name or no relationship keys."));
+
+	editingContext.after();
+    }
+
+    @Test
+    public void cannotSaveChangesWithUnstubbedMockInserted() throws Exception {
+	AbstractEditingContextRule editingContext = initEditingContext(TEST_MODEL_NAME);
+
+	editingContext.before();
+
+	// A mock has no entity name or relationship keys until they're stubbed
+	FooEntity mockFoo = mock(FooEntity.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+
+	editingContext.insertObject(mockFoo);
+
+	IllegalStateException exception = assertThrows(IllegalStateException.class, () -> editingContext.saveChanges());
+
+	assertThat(exception.getMessage(), is("Cannot save changes while an inserted object has no entity name or no relationship keys. If the object is a mock, stub entityName(), toOneRelationshipKeys() and toManyRelationshipKeys()."));
 
 	editingContext.after();
     }
@@ -384,6 +437,34 @@ public abstract class AbstractEditingContextTest {
 	editingContext.after();
 
 	assertThat(ERXEC._factory(), not(instanceOf(WOUnitEditingContextFactory.class)));
+    }
+
+    @Test
+    public void saveChangesWithStubbedMockInserted() throws Exception {
+	AbstractEditingContextRule editingContext = initEditingContext(TEST_MODEL_NAME);
+
+	editingContext.before();
+
+	FooEntity mockFoo = mock(FooEntity.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+
+	// What the README tells users to stub when a test saves with a mock inserted
+	when(mockFoo.entityName()).thenReturn(FooEntity.ENTITY_NAME);
+	when(mockFoo.toOneRelationshipKeys()).thenReturn(NSArray.emptyArray());
+	when(mockFoo.toManyRelationshipKeys()).thenReturn(NSArray.emptyArray());
+
+	editingContext.insertObject(mockFoo);
+
+	FooEntityWithRequiredField foo = FooEntityWithRequiredField.createFooEntityWithRequiredField(editingContext, 1);
+
+	foo.setFooEntityRelationship(mockFoo);
+
+	editingContext.saveChanges();
+
+	assertThat(editingContext.insertedObjects().isEmpty(), is(true));
+	assertThat(editingContext.globalIDForObject(mockFoo).isTemporary(), is(false));
+	assertThat(editingContext.globalIDForObject(foo).isTemporary(), is(false));
+
+	editingContext.after();
     }
 
     @AfterEach

@@ -716,6 +716,30 @@ public class TestMockEditingContext extends AbstractEditingContextTest {
     }
 
     @Test
+    public void saveChangesLeavesMockRegisteredAsSavedAlone() throws Exception {
+	MockEditingContext editingContext = (MockEditingContext) initEditingContext(TEST_MODEL_NAME);
+
+	editingContext.before();
+
+	// The README tells users that a mock registered as saved needs only its entity name
+	FooEntity mockFoo = mock(FooEntity.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+
+	when(mockFoo.entityName()).thenReturn(FooEntity.ENTITY_NAME);
+
+	editingContext.insertSavedObject(mockFoo);
+
+	FooEntityWithRequiredField foo = FooEntityWithRequiredField.createFooEntityWithRequiredField(editingContext, 1);
+
+	foo.setFooEntityRelationship(mockFoo);
+
+	editingContext.saveChanges();
+
+	assertThat(editingContext.globalIDForObject(foo).isTemporary(), is(false));
+
+	editingContext.after();
+    }
+
+    @Test
     public void savedObjectHasNonTemporaryGlobalId() throws Exception {
 	AbstractEditingContextRule editingContext = initEditingContext(TEST_MODEL_NAME);
 

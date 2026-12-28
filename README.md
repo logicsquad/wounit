@@ -398,6 +398,20 @@ you need to insert a mock, make it with the subclass mock maker:
 Book book = mock(Book.class, withSettings().mockMaker(MockMakers.SUBCLASS));
 ```
 
+An editing context can't save while it holds a mock inserted like
+that. EOF asks every inserted object for its entity name and its
+relationship keys, and a mock doesn't know them, so `saveChanges()`
+fails with an `IllegalStateException`. If the test saves, stub them:
+
+```java
+when(book.entityName()).thenReturn("Book");
+when(book.toOneRelationshipKeys()).thenReturn(NSArray.emptyArray());
+when(book.toManyRelationshipKeys()).thenReturn(NSArray.emptyArray());
+```
+
+With `MockEditingContext` there's a simpler way: a save leaves alone a
+mock that's registered as saved.
+
 To register the mock as saved, with `MockEditingContext`'s
 `insertSavedObject()`, stub its entity name first. The editing context
 needs the name to make the mock's global ID, and a mock doesn't know
