@@ -148,6 +148,34 @@ public abstract class AbstractEditingContextTest {
     }
 
     @Test
+    public void cannotSaveChangesWithMockInsertedWithUnknownEntityName() throws Exception {
+	AbstractEditingContextRule editingContext = initEditingContext(TEST_MODEL_NAME);
+
+	editingContext.before();
+
+	FooEntity mockFoo = mock(FooEntity.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+
+	when(mockFoo.entityName()).thenReturn("UnknownEntity");
+	when(mockFoo.toOneRelationshipKeys()).thenReturn(NSArray.emptyArray());
+	when(mockFoo.toManyRelationshipKeys()).thenReturn(NSArray.emptyArray());
+
+	editingContext.insertObject(mockFoo);
+
+	FooEntityWithRequiredField foo = FooEntityWithRequiredField.createFooEntityWithRequiredField(editingContext, 1);
+
+	IllegalStateException exception = assertThrows(IllegalStateException.class, () -> editingContext.saveChanges());
+
+	assertThat(exception.getMessage(), is("Cannot save changes while an inserted object is of the entity 'UnknownEntity', which isn't in any loaded model. If the object is a mock, check the name that its entityName() stub returns."));
+
+	// The save must fail before it saves anything
+	assertThat(editingContext.insertedObjects().size(), is(2));
+	assertThat(editingContext.globalIDForObject(mockFoo), notNullValue());
+	assertThat(editingContext.globalIDForObject(foo).isTemporary(), is(true));
+
+	editingContext.after();
+    }
+
+    @Test
     public void cannotSaveChangesWithUnstubbedMockInserted() throws Exception {
 	AbstractEditingContextRule editingContext = initEditingContext(TEST_MODEL_NAME);
 

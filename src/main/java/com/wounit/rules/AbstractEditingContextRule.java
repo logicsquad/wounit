@@ -379,7 +379,8 @@ public abstract class AbstractEditingContextRule extends ERXEC implements Before
      *             if an inserted object has no entity name or no relationship
      *             keys, as a mock doesn't until its <code>entityName()</code>,
      *             <code>toOneRelationshipKeys()</code> and
-     *             <code>toManyRelationshipKeys()</code> methods are stubbed
+     *             <code>toManyRelationshipKeys()</code> methods are stubbed,
+     *             or if no loaded model has an entity of the name it gives
      * @since 2.2
      */
     @Override
@@ -387,8 +388,14 @@ public abstract class AbstractEditingContextRule extends ERXEC implements Before
         for (Object object : insertedObjects()) {
             EOEnterpriseObject eo = (EOEnterpriseObject) object;
 
-            if (eo.entityName() == null || eo.toOneRelationshipKeys() == null || eo.toManyRelationshipKeys() == null) {
+            String entityName = eo.entityName();
+
+            if (entityName == null || eo.toOneRelationshipKeys() == null || eo.toManyRelationshipKeys() == null) {
                 throw new IllegalStateException("Cannot save changes while an inserted object has no entity name or no relationship keys. If the object is a mock, stub entityName(), toOneRelationshipKeys() and toManyRelationshipKeys().");
+            }
+
+            if (EOModelGroup.defaultGroup().entityNamed(entityName) == null) {
+                throw new IllegalStateException(String.format("Cannot save changes while an inserted object is of the entity '%s', which isn't in any loaded model. If the object is a mock, check the name that its entityName() stub returns.", entityName));
             }
         }
 
