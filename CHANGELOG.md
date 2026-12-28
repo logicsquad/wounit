@@ -30,6 +30,9 @@ Changelog
   entity isn't in any loaded model, with an `IllegalArgumentException`
   that names the entity. It used to fail with a `NullPointerException`.
   ([#31](https://github.com/logicsquad/wounit/issues/31))
+* A fetch in `MockEditingContext` returns a mock of the fetched entity
+  once the mock's `entityName()` is stubbed. It used to leave mocks out.
+  ([#30](https://github.com/logicsquad/wounit/issues/30))
 
 2.1 (2026-10-23)
 ----------------
