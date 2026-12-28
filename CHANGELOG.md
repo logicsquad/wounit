@@ -17,6 +17,16 @@ the License.
 Changelog
 =========
 
+2.2 (unreleased)
+----------------
+
+* `MockEditingContext.insertSavedObject()` rejects an object that has
+  no entity name, such as a mock whose `entityName()` isn't stubbed,
+  with an `IllegalArgumentException` that says what to stub. It used to
+  fail with a `NullPointerException`. The README shows how to register
+  a mock as saved.
+  ([#29](https://github.com/logicsquad/wounit/issues/29))
+
 2.1 (2026-10-23)
 ----------------
 
