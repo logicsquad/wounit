@@ -409,6 +409,14 @@ when(book.entityName()).thenReturn("Book");
 editingContext.insertSavedObject(book);
 ```
 
+A fetch of the mock's entity then returns it. A qualifier reads each
+object through key-value coding, so stub `valueForKeyPath()` as well
+for each key the qualifier tests:
+
+```java
+when(book.valueForKeyPath("title")).thenReturn("Untitled");
+```
+
 ### Code that creates its own editing context
 
 Before each test, both editing contexts install a

@@ -478,6 +478,24 @@ public class TestMockEditingContext extends AbstractEditingContextTest {
     }
 
     @Test
+    public void objectsWithFetchSpecificationDoesNotReturnMockWithoutEntityName() throws Exception {
+	MockEditingContext editingContext = new MockEditingContext(TEST_MODEL_NAME);
+
+	// A mock has no entity name until entityName() is stubbed
+	FooEntity mockFoo = mock(FooEntity.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+
+	editingContext.insertObject(mockFoo);
+
+	FooEntity foo = FooEntity.createFooEntity(editingContext);
+
+	@SuppressWarnings("unchecked")
+	NSArray<FooEntity> result = editingContext.objectsWithFetchSpecification(mockFetchSpecification);
+
+	assertThat(result.size(), is(1));
+	assertThat(result, hasItem(foo));
+    }
+
+    @Test
     public void objectsWithFetchSpecificationDoNotReturnSubEntityObjectsIfNotIsDeep() throws Exception {
 	MockEditingContext editingContext = new MockEditingContext(TEST_MODEL_NAME);
 
@@ -574,10 +592,59 @@ public class TestMockEditingContext extends AbstractEditingContextTest {
     }
 
     @Test
+    public void objectsWithFetchSpecificationReturnsMockMatchingQualifier() throws Exception {
+	MockEditingContext editingContext = new MockEditingContext(TEST_MODEL_NAME);
+
+	FooEntity wrongFoo = mock(FooEntity.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+
+	when(wrongFoo.entityName()).thenReturn(FooEntity.ENTITY_NAME);
+	when(wrongFoo.valueForKeyPath(FooEntity.BAR_KEY)).thenReturn("wrong");
+
+	editingContext.insertSavedObject(wrongFoo);
+
+	FooEntity mockFoo = mock(FooEntity.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+
+	when(mockFoo.entityName()).thenReturn(FooEntity.ENTITY_NAME);
+
+	// What the README tells users to stub, because a qualifier reads the mock through key-value coding
+	when(mockFoo.valueForKeyPath(FooEntity.BAR_KEY)).thenReturn("correct");
+
+	editingContext.insertSavedObject(mockFoo);
+
+	EOQualifier qualifier = ERXQ.is(FooEntity.BAR_KEY, "correct");
+
+	when(mockFetchSpecification.qualifier()).thenReturn(qualifier);
+
+	@SuppressWarnings("unchecked")
+	NSArray<FooEntity> result = editingContext.objectsWithFetchSpecification(mockFetchSpecification);
+
+	assertThat(result.size(), is(1));
+	assertThat(result, hasItem(mockFoo));
+    }
+
+    @Test
     public void objectsWithFetchSpecificationReturnsMockObjects() throws Exception {
 	MockEditingContext editingContext = new MockEditingContext(TEST_MODEL_NAME);
 
 	FooEntity mockFoo = editingContext.createSavedObject(FooEntity.class);
+
+	@SuppressWarnings("unchecked")
+	NSArray<FooEntity> result = editingContext.objectsWithFetchSpecification(mockFetchSpecification);
+
+	assertThat(result.size(), is(1));
+	assertThat(result, hasItem(mockFoo));
+    }
+
+    @Test
+    public void objectsWithFetchSpecificationReturnsMockRegisteredAsSaved() throws Exception {
+	MockEditingContext editingContext = new MockEditingContext(TEST_MODEL_NAME);
+
+	// The README tells users that a mock registered this way comes back from a fetch
+	FooEntity mockFoo = mock(FooEntity.class, withSettings().mockMaker(MockMakers.SUBCLASS));
+
+	when(mockFoo.entityName()).thenReturn(FooEntity.ENTITY_NAME);
+
+	editingContext.insertSavedObject(mockFoo);
 
 	@SuppressWarnings("unchecked")
 	NSArray<FooEntity> result = editingContext.objectsWithFetchSpecification(mockFetchSpecification);

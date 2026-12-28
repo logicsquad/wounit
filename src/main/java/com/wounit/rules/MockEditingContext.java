@@ -23,6 +23,8 @@ import static java.util.stream.Collectors.collectingAndThen;
 import static java.util.stream.Collectors.toCollection;
 
 import java.lang.reflect.Field;
+import java.util.HashSet;
+import java.util.Set;
 
 import com.webobjects.eoaccess.EOAttribute;
 import com.webobjects.eoaccess.EOEntity;
@@ -100,11 +102,6 @@ public class MockEditingContext extends AbstractEditingContextRule {
 	    ((MockEditingContext) editingContext).insertSavedObject(object);
 	}
     }
-
-    /**
-     * Entity name key representation.
-     */
-    private static final String ENTITY_NAME_KEY = "entityName";
 
     private static final long serialVersionUID = 1L;
 
@@ -292,19 +289,29 @@ public class MockEditingContext extends AbstractEditingContextRule {
 
 	String entityName = fetchSpecification.entityName();
 
-	EOQualifier qualifier = ERXQ.is(ENTITY_NAME_KEY, entityName);
+	Set<String> entityNames = new HashSet<String>();
+
+	entityNames.add(entityName);
 
 	if (fetchSpecification.isDeep()) {
 	    NSArray<EOEntity> subEntities = EOUtilities.entityNamed(editingContext, entityName).subEntities();
 
 	    for (EOEntity entity : subEntities) {
-		qualifier = ERXQ.or(qualifier, ERXQ.is(ENTITY_NAME_KEY, entity.name()));
+		entityNames.add(entity.name());
 	    }
 	}
 
-	qualifier = ERXQ.and(qualifier, fetchSpecification.qualifier());
+	// Each object is asked for its entity name directly. A qualifier would
+	// ask through key-value coding, which a mock doesn't answer.
+	availableObjects = availableObjects.stream()
+					   .filter(eo -> entityNames.contains(eo.entityName()))
+					   .collect(collectingAndThen(toCollection(NSMutableArray<EOEnterpriseObject>::new), NSArray::immutableClone));
 
-	availableObjects = ERXQ.filtered(availableObjects, qualifier);
+	EOQualifier qualifier = fetchSpecification.qualifier();
+
+	if (qualifier != null) {
+	    availableObjects = ERXQ.filtered(availableObjects, qualifier);
+	}
 
 	availableObjects = ERXS.sorted(availableObjects, fetchSpecification.sortOrderings());
 
