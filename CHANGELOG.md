@@ -33,6 +33,10 @@ Changelog
 * A fetch in `MockEditingContext` returns a mock of the fetched entity
   once the mock's `entityName()` is stubbed. It used to leave mocks out.
   ([#30](https://github.com/logicsquad/wounit/issues/30))
+* `saveChanges()` fails with an `IllegalStateException` that says what
+  to stub when an inserted mock has no entity name or relationship
+  keys. It used to fail with a `NullPointerException` from inside EOF.
+  ([#32](https://github.com/logicsquad/wounit/issues/32))
 
 2.1 (2026-10-23)
 ----------------
